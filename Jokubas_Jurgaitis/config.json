@@ -1,0 +1,6 @@
+{
+  "gps_url": "https://www.stops.lt/vilnius/gps_full.txt",
+  "gtfs_url": "https://www.stops.lt/vilnius/vilnius/gtfs.zip",
+  "collect_interval_seconds": 60,
+  "on_time_window_seconds": [-60, 180]
+}
