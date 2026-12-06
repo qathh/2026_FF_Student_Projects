@@ -2,5 +2,22 @@
   "gps_url": "https://www.stops.lt/vilnius/gps_full.txt",
   "gtfs_url": "https://www.stops.lt/vilnius/vilnius/gtfs.zip",
   "collect_interval_seconds": 60,
-  "on_time_window_seconds": [-60, 180]
+
+  "on_time_window_seconds": [-60, 180],
+  "min_trips_per_route": 5,
+
+  "fit_bin_minutes": 5,
+  "fit_max_minutes": 60,
+  "fit_min_trips_per_bin": 10,
+
+  "bunched_below_ratio": 0.5,
+  "big_gap_above_ratio": 1.5,
+  "frequent_route_max_headway_s": 1800,
+  "min_readings_per_route": 30,
+
+  "segment_seconds": [15, 180],
+  "max_segment_speed_kmh": 90,
+  "terminal_radius_m": 200,
+  "grid_cell_m": 250,
+  "min_segments_per_cell": 20
 }
