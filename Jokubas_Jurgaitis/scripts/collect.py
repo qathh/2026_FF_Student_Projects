@@ -19,8 +19,14 @@ Only the Python standard library is used, so this runs on any Python 3.9+.
 Run (from the Jokubas_Jurgaitis folder):
     python scripts/collect.py
 Stop with Ctrl+C. Run it again later and it continues where it left off.
+
+Options (used by the scheduled GitHub Actions run, see README):
+    --minutes N      stop by itself after N minutes
+    --file-per-run   write this run's snapshots to their own file,
+                     gps_YYYY-MM-DD_HHMM.txt.gz, named by the start time
 """
 
+import argparse
 import gzip
 import hashlib
 import json
@@ -48,11 +54,11 @@ def download(url, timeout=30):
         return response.read()
 
 
-def save_gps_snapshot(now_utc):
-    """Download one snapshot of the live feed and append it to today's file."""
+def save_gps_snapshot(now_utc, run_name=None):
+    """Download one snapshot of the live feed and append it to today's (or this run's) file."""
     data = download(GPS_URL)
-    day = now_utc.astimezone().strftime("%Y-%m-%d")  # local (Vilnius) date
-    path = GPS_DIR / f"gps_{day}.txt.gz"
+    name = run_name or now_utc.astimezone().strftime("%Y-%m-%d")  # local (Vilnius) date
+    path = GPS_DIR / f"gps_{name}.txt.gz"
     marker = f"#FETCHED_AT_UTC={now_utc.isoformat(timespec='seconds')}\n".encode()
     # "ab" appends a new gzip member; Python and pandas read the whole file as one.
     with gzip.open(path, "ab") as f:
@@ -75,13 +81,20 @@ def save_gtfs_if_changed(now_utc):
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Save the live Vilnius transport feed.")
+    parser.add_argument("--minutes", type=float, default=None, help="stop after this many minutes")
+    parser.add_argument("--file-per-run", action="store_true", help="one output file per run")
+    args = parser.parse_args()
+
     GPS_DIR.mkdir(parents=True, exist_ok=True)
     GTFS_DIR.mkdir(parents=True, exist_ok=True)
+    run_name = datetime.now().astimezone().strftime("%Y-%m-%d_%H%M") if args.file_per_run else None
+    end = time.monotonic() + args.minutes * 60 if args.minutes else None
     print(f"Saving to {GPS_DIR}")
     print(f"One snapshot every {INTERVAL} s. Stop with Ctrl+C.\n")
 
     last_gtfs_day = None
-    while True:
+    while end is None or time.monotonic() < end:
         started = time.monotonic()
         now_utc = datetime.now(timezone.utc)
         local = now_utc.astimezone().strftime("%Y-%m-%d %H:%M:%S")
@@ -95,12 +108,15 @@ def main():
                 print(f"{local}  GTFS download failed: {error}")
 
         try:
-            name, n_rows = save_gps_snapshot(now_utc)
+            name, n_rows = save_gps_snapshot(now_utc, run_name)
             print(f"{local}  {n_rows:4d} vehicles -> {name}")
         except Exception as error:
             print(f"{local}  GPS download failed: {error}")
 
-        time.sleep(max(0, INTERVAL - (time.monotonic() - started)))
+        pause = INTERVAL - (time.monotonic() - started)
+        if end is not None:
+            pause = min(pause, end - time.monotonic())
+        time.sleep(max(0, pause))
 
 
 if __name__ == "__main__":

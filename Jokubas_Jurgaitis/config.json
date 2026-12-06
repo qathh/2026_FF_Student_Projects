@@ -2,6 +2,7 @@
   "gps_url": "https://www.stops.lt/vilnius/gps_full.txt",
   "gtfs_url": "https://www.stops.lt/vilnius/vilnius/gtfs.zip",
   "collect_interval_seconds": 60,
+  "data_repo_zip": "https://github.com/qathh/vilnius-transport-data/archive/refs/heads/main.zip",
 
   "on_time_window_seconds": [-60, 180],
   "min_trips_per_route": 5,
